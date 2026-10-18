@@ -50,6 +50,7 @@ if not exist "pdfium.dll" (
 if not exist "dist" mkdir "dist"
 copy /y "Lite PDF Presentation.exe" "dist\Lite PDF Presentation.exe" >nul
 copy /y "pdfium.dll" "dist\pdfium.dll" >nul
+if exist "licenses\LICENSE-pdfium.txt" copy /y "licenses\LICENSE-pdfium.txt" "dist\LICENSE-pdfium.txt" >nul
 if exist "sample_presentation.pdf" copy /y "sample_presentation.pdf" "dist\sample_presentation.pdf" >nul
 
 echo.
