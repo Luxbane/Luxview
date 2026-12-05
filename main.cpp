@@ -45,6 +45,7 @@ static HWND g_hBtnNext = NULL;
 static HWND g_hLblPage = NULL;
 static HWND g_hBtnBlank = NULL;
 static HWND g_hBtnToggleGrid = NULL;
+static HWND g_hBtnAbout = NULL;
 
 static FPDF_DOCUMENT g_pdfDoc = NULL;
 static int g_pageCount = 0;
@@ -195,7 +196,7 @@ CachedPage GetPageBitmap(int pageIdx, int targetW, int targetH) {
 
     FPDF_BITMAP bitmap = FPDFBitmap_Create(finalW, finalH, 0);
     FPDFBitmap_FillRect(bitmap, 0, 0, finalW, finalH, 0xFFFFFFFF);
-    FPDF_RenderPageBitmap(bitmap, page, 0, 0, finalW, finalH, 0, FPDF_ANNOT | FPDF_REVERSE_BYTE_ORDER);
+    FPDF_RenderPageBitmap(bitmap, page, 0, 0, finalW, finalH, 0, FPDF_ANNOT);
 
     BITMAPINFO bmi;
     ZeroMemory(&bmi, sizeof(bmi));
@@ -267,7 +268,7 @@ CachedPage GetThumbnailBitmap(int pageIdx, int targetW, int targetH) {
 
     FPDF_BITMAP bitmap = FPDFBitmap_Create(finalW, finalH, 0);
     FPDFBitmap_FillRect(bitmap, 0, 0, finalW, finalH, 0xFFFFFFFF);
-    FPDF_RenderPageBitmap(bitmap, page, 0, 0, finalW, finalH, 0, FPDF_ANNOT | FPDF_REVERSE_BYTE_ORDER);
+    FPDF_RenderPageBitmap(bitmap, page, 0, 0, finalW, finalH, 0, FPDF_ANNOT);
 
     BITMAPINFO bmi;
     ZeroMemory(&bmi, sizeof(bmi));
@@ -726,7 +727,7 @@ void UpdateLayout(int width, int height) {
         SetWindowTextW(g_hLblFile, hint.c_str());
         SetWindowPos(g_hLblFile, NULL, margin + 145, 16, width - (margin + 160), 24, SWP_SHOWWINDOW | SWP_NOZORDER);
 
-        HWND toHide[] = {g_hBtnOpen, g_hComboDisplay, g_hBtnRefresh, g_hBtnStart, g_hBtnPrev, g_hBtnNext, g_hLblPage, g_hBtnBlank};
+        HWND toHide[] = {g_hBtnOpen, g_hComboDisplay, g_hBtnRefresh, g_hBtnStart, g_hBtnPrev, g_hBtnNext, g_hLblPage, g_hBtnBlank, g_hBtnAbout};
         for (HWND h : toHide) {
             ShowWindow(h, SW_HIDE);
         }
@@ -756,6 +757,7 @@ void UpdateLayout(int width, int height) {
     SetWindowPos(g_hBtnPrev, NULL, margin, botY, 110, 32, SWP_SHOWWINDOW | SWP_NOZORDER);
     SetWindowPos(g_hBtnNext, NULL, margin + 120, botY, 110, 32, SWP_SHOWWINDOW | SWP_NOZORDER);
     SetWindowPos(g_hLblPage, NULL, margin + 245, botY + 6, 180, 24, SWP_SHOWWINDOW | SWP_NOZORDER);
+    SetWindowPos(g_hBtnAbout, NULL, width - 245, botY, 70, 32, SWP_SHOWWINDOW | SWP_NOZORDER);
     SetWindowPos(g_hBtnBlank, NULL, width - 165, botY, 150, 32, SWP_SHOWWINDOW | SWP_NOZORDER);
 
     int contentY = topH + 8;
@@ -837,9 +839,10 @@ LRESULT CALLBACK PresenterWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
             g_hBtnPrev = CreateWindowW(L"BUTTON", L"\u25C0 Previous", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_DISABLED, 0, 0, 0, 0, hWnd, (HMENU)106, g_hInstance, NULL);
             g_hBtnNext = CreateWindowW(L"BUTTON", L"Next \u25B6", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_DISABLED, 0, 0, 0, 0, hWnd, (HMENU)107, g_hInstance, NULL);
             g_hLblPage = CreateWindowW(L"STATIC", L"Slide: 0 / 0", WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOTIFY, 0, 0, 0, 0, hWnd, (HMENU)108, g_hInstance, NULL);
+            g_hBtnAbout = CreateWindowW(L"BUTTON", L"About", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON, 0, 0, 0, 0, hWnd, (HMENU)110, g_hInstance, NULL);
             g_hBtnBlank = CreateWindowW(L"BUTTON", L"\u25A0 Black Screen (B)", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_DISABLED, 0, 0, 0, 0, hWnd, (HMENU)109, g_hInstance, NULL);
 
-            HWND controls[] = {g_hBtnOpen, g_hBtnToggleGrid, g_hLblFile, g_hComboDisplay, g_hBtnRefresh, g_hBtnStart, g_hBtnPrev, g_hBtnNext, g_hLblPage, g_hBtnBlank};
+            HWND controls[] = {g_hBtnOpen, g_hBtnToggleGrid, g_hLblFile, g_hComboDisplay, g_hBtnRefresh, g_hBtnStart, g_hBtnPrev, g_hBtnNext, g_hLblPage, g_hBtnAbout, g_hBtnBlank};
             for (HWND hCtl : controls) {
                 SendMessageW(hCtl, WM_SETFONT, (WPARAM)g_hFontUI, TRUE);
             }
@@ -901,6 +904,18 @@ LRESULT CALLBACK PresenterWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
                     ToggleBlank();
                     SetFocus(hWnd);
                     break;
+                case 110: {
+                    std::wstring msg = L"Lite PDF Presentation\n"
+                                       L"Version 1.1.1\n\n"
+                                       L"Created by Luxbane\n"
+                                       L"GitHub: https://github.com/Luxbane/lite-pdf-presentation\n\n"
+                                       L"Would you like to open the GitHub repository in your browser?";
+                    if (MessageBoxW(hWnd, msg.c_str(), L"About Lite PDF Presentation", MB_ICONINFORMATION | MB_YESNO) == IDYES) {
+                        ShellExecuteW(NULL, L"open", L"https://github.com/Luxbane/lite-pdf-presentation", NULL, NULL, SW_SHOWNORMAL);
+                    }
+                    SetFocus(hWnd);
+                    break;
+                }
             }
             return 0;
         }
