@@ -4,7 +4,7 @@ use super::icons::{BUTTON_SIZE, Icon, icon_button};
 use super::menu::{menu_caption, menu_item};
 use super::page_input::parse_page_input;
 use super::theme::palette;
-use crate::settings::ThemeMode;
+use crate::settings::{GraphicsBackend, ThemeMode};
 use eframe::egui::{
     self, Align, Id, Label, Layout, Popup, Rect, RichText, Sense, TextEdit, Ui, UiBuilder, pos2,
     vec2,
@@ -27,6 +27,8 @@ pub struct ToolbarInfo<'a> {
     pub fit_is_width: bool,
     /// The chosen theme mode, ticked in the menu.
     pub theme: ThemeMode,
+    /// The chosen graphics backend, ticked in the menu.
+    pub graphics: GraphicsBackend,
     pub presentation: PresentationOptions<'a>,
 }
 
@@ -65,6 +67,8 @@ pub enum Action {
     SetPresenterView(bool),
     /// Register Luxview as a PDF reader and open Windows' default apps page.
     SetAsDefault,
+    /// Takes effect the next time Luxview starts.
+    SetGraphics(GraphicsBackend),
 }
 
 pub struct ToolbarState {
@@ -241,6 +245,13 @@ fn menu_contents(ui: &mut Ui, info: &ToolbarInfo<'_>, actions: &mut Vec<Action>)
     for mode in ThemeMode::ALL {
         if menu_item(ui, mode.label(), mode == info.theme, true).clicked() {
             actions.push(Action::SetTheme(mode));
+        }
+    }
+    ui.separator();
+    menu_caption(ui, "Graphics (restart to apply)");
+    for backend in GraphicsBackend::ALL {
+        if menu_item(ui, backend.label(), backend == info.graphics, true).clicked() {
+            actions.push(Action::SetGraphics(backend));
         }
     }
     #[cfg(windows)]

@@ -9,6 +9,7 @@ fn run(file: Option<PathBuf>, title: &str) -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(title)
+            .with_icon(luxview::app::window_icon())
             .with_inner_size([1080.0, 720.0])
             .with_drag_and_drop(true),
         ..Default::default()
@@ -65,10 +66,15 @@ fn main() -> eframe::Result {
 
     // wgpu's automatic backend probing crashes on some Windows driver setups
     // (observed: access violation at startup on a hybrid NVIDIA/AMD laptop),
-    // while each backend works when chosen explicitly. Try DX12 first and fall
-    // back to OpenGL if the graphics context cannot be created.
+    // while each backend works when chosen explicitly. OpenGL goes first: on an
+    // older laptop (Intel HD 5500) it used 8% CPU and 18% GPU where DX12 used
+    // 82% and 97%. DX12 is the fallback if OpenGL cannot be created.
+    let choice = luxview::settings::Settings::default_path()
+        .map(|path| luxview::settings::Settings::load(&path))
+        .unwrap_or_default()
+        .graphics;
     let mut result = Ok(());
-    for backend in ["dx12", "gl"] {
+    for backend in choice.try_order() {
         // SAFETY: nothing else has started threads yet, so changing the
         // environment here cannot race with another thread reading it.
         unsafe { std::env::set_var("WGPU_BACKEND", backend) };

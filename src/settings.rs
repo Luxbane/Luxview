@@ -35,10 +35,50 @@ impl ThemeMode {
     }
 }
 
+/// How Luxview talks to the graphics card. Chosen before the window opens, so
+/// a change takes effect the next time Luxview starts. It does not change how
+/// sharp the PDF looks: pages are drawn by PDFium on the processor either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GraphicsBackend {
+    /// OpenGL, then DirectX 12 if OpenGL is unavailable.
+    #[default]
+    Auto,
+    OpenGl,
+    /// DirectX 12, then OpenGL if DirectX 12 is unavailable.
+    Dx12,
+}
+
+impl GraphicsBackend {
+    pub const ALL: [GraphicsBackend; 3] = [
+        GraphicsBackend::Auto,
+        GraphicsBackend::OpenGl,
+        GraphicsBackend::Dx12,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            GraphicsBackend::Auto => "Automatic (recommended)",
+            GraphicsBackend::OpenGl => "OpenGL",
+            GraphicsBackend::Dx12 => "DirectX 12",
+        }
+    }
+
+    /// The wgpu backends to try, in order. The second is a safety net, so a
+    /// choice the computer cannot do never stops Luxview from starting.
+    pub fn try_order(self) -> [&'static str; 2] {
+        match self {
+            GraphicsBackend::Auto | GraphicsBackend::OpenGl => ["gl", "dx12"],
+            GraphicsBackend::Dx12 => ["dx12", "gl"],
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub theme: ThemeMode,
+    pub graphics: GraphicsBackend,
     /// The monitor for the slide show, by position in the system's list.
     /// `None` means "choose automatically": the projector if there is one.
     pub presentation_monitor: Option<usize>,
@@ -51,6 +91,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: ThemeMode::default(),
+            graphics: GraphicsBackend::default(),
             presentation_monitor: None,
             presenter_view: true,
         }
@@ -177,6 +218,35 @@ mod tests {
         assert_eq!(Settings::load(&path), Settings::default());
         std::fs::write(&path, r#"{ "theme": "night", "from_the_future": 1 }"#).unwrap();
         assert_eq!(Settings::load(&path).theme, ThemeMode::Night);
+    }
+
+    #[test]
+    fn graphics_defaults_to_opengl_first_with_a_fallback() {
+        assert_eq!(Settings::default().graphics, GraphicsBackend::Auto);
+        assert_eq!(GraphicsBackend::Auto.try_order(), ["gl", "dx12"]);
+        assert_eq!(GraphicsBackend::OpenGl.try_order(), ["gl", "dx12"]);
+        assert_eq!(GraphicsBackend::Dx12.try_order(), ["dx12", "gl"]);
+    }
+
+    #[test]
+    fn the_graphics_choice_survives_a_save_and_load() {
+        for choice in GraphicsBackend::ALL {
+            let path = temp_path(&format!("graphics-{choice:?}"));
+            let settings = Settings {
+                graphics: choice,
+                ..Settings::default()
+            };
+            settings.save(&path).unwrap();
+            assert_eq!(Settings::load(&path).graphics, choice);
+        }
+    }
+
+    #[test]
+    fn a_file_without_a_graphics_choice_uses_automatic() {
+        let path = temp_path("no-graphics");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, r#"{ "theme": "dark" }"#).unwrap();
+        assert_eq!(Settings::load(&path).graphics, GraphicsBackend::Auto);
     }
 
     #[test]

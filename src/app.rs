@@ -1,6 +1,14 @@
 //! The application window: toolbar on top, viewer below, file opening.
 
 use crate::files::is_pdf;
+
+/// The icon for Luxview's windows (title bar, taskbar, Alt+Tab). Without it
+/// the windows show eframe's default icon instead of Luxview's.
+pub fn window_icon() -> std::sync::Arc<egui::IconData> {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../resources/app_icon.png"))
+        .unwrap_or_default();
+    std::sync::Arc::new(icon)
+}
 use crate::pdf::properties::{PropertyGroups, build_rows};
 use crate::pdf::worker::PdfWorker;
 use crate::presentation::console::{self, ConsoleInfo, ConsoleState};
@@ -8,7 +16,7 @@ use crate::presentation::input as presentation_input;
 use crate::presentation::monitors::{self, Monitor};
 use crate::presentation::placement::{self, Placement, Step};
 use crate::presentation::session::{Command, Outcome, Session};
-use crate::settings::{Settings, ThemeMode};
+use crate::settings::{GraphicsBackend, Settings, ThemeMode};
 use crate::ui::find_bar::FindBar;
 use crate::ui::sidebar::{self, SidebarTab};
 use crate::ui::theme::{self, Look, palette};
@@ -142,6 +150,20 @@ impl LuxviewApp {
             // A failure to save only means the choices are not remembered.
             let _ = self.settings.save(path);
         }
+    }
+
+    /// Saves the graphics choice. The backend is picked at start-up, so the
+    /// user is told to restart.
+    fn set_graphics(&mut self, backend: GraphicsBackend) {
+        if self.settings.graphics == backend {
+            return;
+        }
+        self.settings.graphics = backend;
+        self.save_settings();
+        self.notice = Some(format!(
+            "Graphics set to {}. Close and reopen Luxview for it to take effect.",
+            backend.label()
+        ));
     }
 
     fn set_theme(&mut self, mode: ThemeMode) {
@@ -299,6 +321,7 @@ impl LuxviewApp {
 
         let mut builder = egui::ViewportBuilder::default()
             .with_title("Luxview - Audience")
+            .with_icon(window_icon())
             .with_decorations(false)
             .with_inner_size([1280.0, 720.0]);
         if presentation.audience_monitor.is_none() {
@@ -353,6 +376,7 @@ impl LuxviewApp {
         // minimize, maximize and close, movable and resizable.
         let builder = egui::ViewportBuilder::default()
             .with_title(format!("{} - Luxview Presenter View", doc.name))
+            .with_icon(window_icon())
             .with_decorations(true)
             .with_resizable(true)
             .with_min_inner_size([placement::MIN_SIZE.0, placement::MIN_SIZE.1])
@@ -444,6 +468,7 @@ impl LuxviewApp {
             }
             Action::SetTheme(mode) => return self.set_theme(mode),
             Action::SetAsDefault => return self.set_as_default(),
+            Action::SetGraphics(backend) => return self.set_graphics(backend),
             Action::ShowProperties => {
                 self.show_properties = self.document.is_some();
                 return;
@@ -468,7 +493,8 @@ impl LuxviewApp {
             | Action::Present
             | Action::SetPresentationMonitor(_)
             | Action::SetPresenterView(_)
-            | Action::SetAsDefault => {}
+            | Action::SetAsDefault
+            | Action::SetGraphics(_) => {}
         }
     }
 
@@ -730,6 +756,7 @@ impl eframe::App for LuxviewApp {
                         zoom_percent: doc.viewer.zoom_percent(),
                         fit_is_width: doc.viewer.is_fit_width(),
                         theme,
+                        graphics: self.settings.graphics,
                         presentation,
                     },
                     None => ToolbarInfo {
@@ -740,6 +767,7 @@ impl eframe::App for LuxviewApp {
                         zoom_percent: 100.0,
                         fit_is_width: true,
                         theme,
+                        graphics: self.settings.graphics,
                         presentation,
                     },
                 };
