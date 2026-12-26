@@ -1,0 +1,5 @@
+# Link the C runtime into the program, so Luxview.exe runs on a clean Windows
+# without the Visual C++ Redistributable. (pdfium.dll needs nothing but
+# Windows' own libraries, checked with `dumpbin /dependents`.)
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

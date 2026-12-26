@@ -1,0 +1,28 @@
+﻿[package]
+name = "luxview"
+version = "1.0.0"
+edition = "2024"
+description = "Fast PDF reader with outline, thumbnails and a presenter mode for any PDF"
+license = "MIT"
+
+[dependencies]
+eframe = "0.38.1"
+pdfium-render = "0.9.8"
+rfd = "0.18.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+# egui and wgpu are unusably slow without optimisation, so optimise dependencies
+# even in debug builds. Our own crate stays easy to debug.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

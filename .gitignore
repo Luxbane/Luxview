@@ -6,13 +6,20 @@
 *.orig
 *.zip
 dist/
-/pdfium.dll
+*.dll
 
-# PDFium metadata
+# Local test documents (not redistributable)
+/samples/
+
+# Rust build outputs
+/target/
+/target-agent/
+/.cargo-home/
+
+# PDFium metadata (licenses/ must stay tracked: it is shipped with releases)
 PDFiumConfig.cmake
 VERSION
 args.gn
-licenses/
 
 # Python & Virtual Environments (legacy)
 python_bak/
@@ -22,6 +29,14 @@ __pycache__/
 venv/
 build/
 *.spec
+
+# Debug symbols, logs, local secrets
+*.pdb
+*.log
+.env
+
+# Kiro (local assistant settings)
+/.kiro/
 
 # IDE & Editors
 .vscode/
