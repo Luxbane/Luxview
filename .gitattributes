@@ -1,0 +1,3 @@
+# The old C++/Python version is kept for reference only. Leave it out of
+# GitHub's language statistics so the repository shows Rust.
+legacy/** linguist-vendored
